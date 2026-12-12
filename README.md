@@ -93,6 +93,19 @@ On a shared instance, each member creates API keys or grants OAuth access from t
 2. Choose its permissions (`read`, `organize`, `draft`, `send`, `automation`) and the mailboxes it can use.
 3. Add DaMail to your client as shown below.
 
+**CLI and Agent Skill**
+
+Install the skill and its bundled CLI in your agent’s working directory, or run the CLI from a checkout with Node.js 20 or later.
+
+```bash
+npx skills add gopkg-dev/damail
+node skills/damail/scripts/damail.mjs --help
+```
+
+To have your agent install the skill, copy this prompt.
+
+> Install the DaMail skill with `npx skills add gopkg-dev/damail`, then give me the login command to run in my own terminal. I’ll enter the API key there. Please don’t ask me to share it with you.
+
 **Claude Code**
 
 ```bash
@@ -141,7 +154,7 @@ Agents can use the [documentation index](https://damail.app/llms.txt) or downloa
 | Using DaMail | [Mailboxes](https://damail.app/docs/mailboxes/) · [Teams](https://damail.app/docs/teams/) · [SSO & SCIM](https://damail.app/docs/sso-scim/) · [Reading & sending](https://damail.app/docs/mail/) · [Subscriptions](https://damail.app/docs/subscriptions/) · [Search syntax](https://damail.app/docs/search/) |
 | AI features | [Models](https://damail.app/docs/ai/models/) · [Mail analysis](https://damail.app/docs/ai/analysis/) · [Labels](https://damail.app/docs/ai/labels/) · [AI search](https://damail.app/docs/ai/search/) · [Assistant](https://damail.app/docs/ai/assistant/) · [Translation](https://damail.app/docs/ai/translate/) · [Usage & cost](https://damail.app/docs/ai/usage/) |
 | Automation | [Inbox rules](https://damail.app/docs/automation/rules/) · [Notifications](https://damail.app/docs/automation/notifications/) · [Reports & stats](https://damail.app/docs/automation/reports/) · [Follow-ups](https://damail.app/docs/automation/follow-ups/) |
-| AI agents | [AI assistants](https://damail.app/docs/assistants/) · [MCP](https://damail.app/docs/mcp/) · [ChatGPT and OAuth](https://damail.app/docs/oauth/) · [REST API](https://damail.app/docs/rest-api/) · [Agent operations guide](https://damail.app/docs/agent-operations/) |
+| AI agents | [AI assistants](https://damail.app/docs/assistants/) · [MCP](https://damail.app/docs/mcp/) · [ChatGPT and OAuth](https://damail.app/docs/oauth/) · [REST API](https://damail.app/docs/rest-api/) · [CLI and Agent Skill](https://damail.app/docs/cli/) · [Agent operations guide](https://damail.app/docs/agent-operations/) |
 | Contributing | [Development](https://damail.app/docs/development/) · [Releasing](https://damail.app/docs/releasing/) |
 
 ## How it works

@@ -52,7 +52,7 @@ export default defineConfig({
           { slug: 'docs/automation/reports' },
           { slug: 'docs/automation/follow-ups' },
         ]),
-        group('接入 AI Agent', 'AI agents', [{ slug: 'docs/assistants' }, { slug: 'docs/mcp' }, { slug: 'docs/oauth' }, { slug: 'docs/rest-api' }, { slug: 'docs/agent-operations' }]),
+        group('接入 AI Agent', 'AI agents', [{ slug: 'docs/assistants' }, { slug: 'docs/mcp' }, { slug: 'docs/oauth' }, { slug: 'docs/rest-api' }, { slug: 'docs/cli' }, { slug: 'docs/agent-operations' }]),
         group('参与开发', 'Contributing', [{ slug: 'docs/development' }, { slug: 'docs/releasing' }]),
       ],
     }),
