@@ -561,6 +561,14 @@ describe('后台调用的思考强度', () => {
       assert.deepEqual(sent, ['low', undefined, undefined]);
     });
 
+    test(`${provider}：某一档被拒绝后，换一档照常发送`, async () => {
+      const sent = capture((b) => (effortOf(b) === 'high' ? badRequest('Unsupported value') : ok()));
+      await call(provider, 'picky');
+      await call(provider, 'picky', 'low');
+      await call(provider, 'picky');
+      assert.deepEqual(sent, ['high', undefined, 'low', undefined]);
+    });
+
     test(`${provider}：其他原因的 400 照常报错，不记成不支持；401 不重发`, async () => {
       const sent = capture(() => badRequest('context too long'));
       await assert.rejects(call(provider, 'other', 'low'), /context too long/);
@@ -571,4 +579,31 @@ describe('后台调用的思考强度', () => {
       assert.deepEqual(denied, ['low']);
     });
   }
+
+  test('按设置发送：OpenAI 没设置时不发送，也不受 Anthropic 那一项影响；只对默认渠道生效', async () => {
+    const saved = await aiMod.getAiSettings();
+    const { channels, ...rest } = saved;
+    const list = channels.map(({ apiKey: _k, headers: _h, ...ch }) => ch);
+    const save = (patch: Partial<typeof rest>) => aiMod.saveAiSettings({ ...rest, channels: [...list, { ...list[0]!, id: 'other', name: '另一个' }], ...patch });
+    // 走真实设置：分别是邮件分析用的默认强度、任务自己指定 low、翻译单独选的渠道
+    const run = async () => {
+      const sent = capture(responsesReply);
+      const json = (o: { effort?: 'low'; config?: Awaited<ReturnType<typeof aiMod.getAiConfig>> }) => aiMod.generateJson('s', 'u', Schema, { purpose: 'search', shape: '{}', ...o });
+      await json({});
+      await json({ effort: 'low' });
+      await json({ effort: 'low', config: await aiMod.getTranslateAiConfig() });
+      return sent;
+    };
+    try {
+      // 升级前保存的设置里没有 openaiEffort，effort 是用 Anthropic 时留下的
+      await save({ effort: 'high', openaiEffort: undefined });
+      assert.deepEqual(await run(), [undefined, undefined, undefined]);
+      await save({ effort: 'high', openaiEffort: 'medium' });
+      assert.deepEqual(await run(), ['medium', 'low', 'low']);
+      await save({ openaiEffort: 'medium', translateChannelId: 'other', translateModel: 'm' });
+      assert.deepEqual(await run(), ['medium', 'low', undefined]);
+    } finally {
+      await aiMod.saveAiSettings({ ...rest, channels: list });
+    }
+  });
 });

@@ -553,6 +553,7 @@ export type AiSettings = {
   channelId: string;
   model: string;
   effort: AiEffort;
+  openaiEffort: AiEffort | null;
   assistantChannelId: string | null;
   assistantModel: string | null;
   assistantEffort: AiEffort | null;
