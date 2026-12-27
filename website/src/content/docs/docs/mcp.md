@@ -34,11 +34,20 @@ Claude Desktop, Cursor and others use JSON:
 
 Clients that cannot take an API key, such as ChatGPT, sign in with OAuth — see [ChatGPT and OAuth](/docs/oauth/).
 
+## Check the running server
+
+Call `get_capabilities` without arguments after an upgrade or a permission change. The read-only result is available as both JSON text and `structuredContent`.
+
+- `version` and `commit` use the same build metadata as the web app. Source runs and builds without release metadata return `dev` and `null`. `uptimeSeconds` measures the current process.
+- `authKind`, `scopes` and `authorizedTools` reflect the current credential. OAuth clients may see more tools in `tools/list` for incremental consent. Authorization alone does not guarantee that a tool will succeed.
+- `sync.enabled` is the server switch. `sync.accounts` lists only permitted account IDs with their enabled flag, status and last sync time. `features.aiEnabled` and `features.semanticSearchConfigured` reflect configuration only. No model request or mailbox sync is triggered.
+- `limits` includes search, attachment and sending limits. `sendLimitPerHour` is the configured OAuth direct-send cap, not the remaining quota. It is `null` for other credentials.
+
 ## Permissions
 
 | Permission | Allows | Tools |
 |---|---|---|
-| `read` (always included) | Read mail, threads, attachments, drafts, stats, reports and contacts | `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
+| `read` (always included) | Read mail, threads, attachments, drafts, stats, reports and contacts | `get_capabilities` `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
 | `organize` | Mark read / starred, dismiss needs-reply, archive, trash, move, follow-up reminders | `mark_emails` `move_emails` `set_needs_reply` `set_follow_up` `clear_follow_up` |
 | `draft` | Write drafts, reply, forward, submit for approval, cancel | `create_draft` `update_draft` `delete_draft` `add_attachment` `remove_attachment` `request_send` `cancel_send` |
 | `send` | Send without approval (still with an undo window), unsubscribe | `send_draft` `unsubscribe` |
