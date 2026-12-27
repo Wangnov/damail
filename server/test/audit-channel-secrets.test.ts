@@ -18,6 +18,9 @@ before(async () => {
     body: JSON.stringify({ username: 'alice', password: PASSWORD }),
   });
   assert.equal(res.status, 200);
+  // 登录的审计记录在响应之后才写入，先等它落库，免得 send() 把它当成自己那条
+  for (let i = 0; i < 50 && !(await rows()).length; i++) await new Promise((r) => setTimeout(r, 40));
+  assert.equal((await rows()).length, 1);
 });
 after(async () => {
   await env?.close();
