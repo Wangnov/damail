@@ -55,6 +55,8 @@ ChatGPT 自定义 MCP 连接器要求标准 OAuth。用户在 ChatGPT 添加 DaM
 - 退订、收信规则、通知渠道、忽略名单等工具**不对 OAuth 开放**
 - 每次工具调用在服务端检查权限。权限不足时默认 HTTP 403 + `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."`；`MCP_OAUTH_SCOPE_CHALLENGE=tool` 时改为工具返回 `isError` 和 `_meta["mcp/www_authenticate"]`（两种模式下工具层都带这个兜底字段）。每个工具还声明 `_meta.securitySchemes`
 
+`wait_for_email` 使用 `mail:read`，仅检查授权的收件账户，等待期间不会发信或修改邮件。
+
 ### 资源归属与邮箱范围
 
 - 每个授权绑定 **一个用户 + 同意页选定的邮箱范围**（全部或部分邮箱），按 ID 访问范围外的邮件、会话、附件、草稿都会被拒绝

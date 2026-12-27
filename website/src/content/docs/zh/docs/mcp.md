@@ -43,6 +43,7 @@ ChatGPT 等不方便填 Key 的客户端用 OAuth 登录授权，见 [ChatGPT �
 | `draft` | 写草稿、回复、转发，提交审批，撤销 | `create_draft` `update_draft` `delete_draft` `add_attachment` `remove_attachment` `request_send` `cancel_send` |
 | `send` | 不经审批直接发送（仍有撤销窗口）、退订 | `send_draft` `unsubscribe` |
 | `automation` | 查看、试运行、创建、修改、删除收信规则；管理忽略名单；列出通知渠道（不含密钥） | `list_rules` `test_rule` `create_rule` `update_rule` `delete_rule` `list_channels` `list_ignored_senders` `ignore_sender` `unignore_sender` |
+| `read` | 等待指定邮箱收到邮件 | `wait_for_email` |
 
 - 使用 API Key 时，没有权限的工具**不会注册**，Agent 根本看不到；通过 [OAuth](/zh/docs/oauth/) 接入时，开放给 OAuth 的工具都会列出以支持按需逐步授权。每次调用时服务端都会再校验权限
 - 限定了邮箱的 Key 只能看到这些邮箱的邮件，也只能管理只作用于这些邮箱的规则
@@ -58,6 +59,24 @@ ChatGPT 等不方便填 Key 的客户端用 OAuth 登录授权，见 [ChatGPT �
 - **其他文件**（PDF、图片等）：传 `content_base64` 和 `filename`
 
 单次请求不能超过 16 MB，用 Base64 传文件时约合 11 MB；复制已有邮件的附件不受这个限制。一封草稿的附件总大小由 `MAX_ATTACHMENT_MB` 控制（默认 25 MB）。
+
+## 等待收信
+
+调用 `wait_for_email` 需要**收件账户**的读取权限。在触发发信之前记录时间，作为邮件日期下限 `after`（含该时刻，带时区的 ISO 8601 时间）。
+
+```json
+{
+  "account_id": 2,
+  "after": "2026-01-01T10:00:00+08:00",
+  "from": "orders@example.com",
+  "subject_contains": "订单 #127",
+  "timeout_seconds": 20
+}
+```
+
+- 所有指定的条件都要满足。`from` 匹配完整发件地址，`subject_contains` 匹配主题中包含的原文，两者均忽略大小写。两个已接入的邮箱互发测试时，可以把已发送草稿的 `get_draft` 结果中的 `sentMessageId` 传给 `rfc_message_id`，精确匹配 Message-ID 头。部分服务商会改写这个头。
+- 工具先检查本地收件箱，再等待同步事件，超时时再检查一次。不会主动触发同步或把邮件标为已读。默认等待 20 秒，可设为 0 到 30 秒。设为 0 只查一次。
+- 命中时，使用最新一封匹配邮件的 `message_id` 调用 `get_email`。超时时 `matched` 为 false，`message_id` 为 null。两种结果都带有耗时 `waited_ms` 和最近一次成功同步时间 `last_sync_at`（首次成功同步前为 null）。超时只说明暂时没看到邮件，重试时沿用最初的 `after`，避免漏掉两次调用之间的来信。
 
 ## AI 预算用尽后
 

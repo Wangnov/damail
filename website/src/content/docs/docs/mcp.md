@@ -43,6 +43,7 @@ Clients that cannot take an API key, such as ChatGPT, sign in with OAuth — see
 | `draft` | Write drafts, reply, forward, submit for approval, cancel | `create_draft` `update_draft` `delete_draft` `add_attachment` `remove_attachment` `request_send` `cancel_send` |
 | `send` | Send without approval (still with an undo window), unsubscribe | `send_draft` `unsubscribe` |
 | `automation` | View, dry-run, create, update and delete inbox rules; manage the ignore list; list notification channels (without secrets) | `list_rules` `test_rule` `create_rule` `update_rule` `delete_rule` `list_channels` `list_ignored_senders` `ignore_sender` `unignore_sender` |
+| `read` | Wait for a message in one inbox | `wait_for_email` |
 
 - For API keys, tools outside a key's permissions are **not registered** at all; over [OAuth](/docs/oauth/), all OAuth-scoped tools are listed for step-up authorization. Every call is checked again on the server
 - A key limited to some mailboxes only sees their mail, and can only manage rules that apply to those mailboxes
@@ -58,6 +59,24 @@ Create the draft with `create_draft`, then call `add_attachment` once per file. 
 - **Any other file** (PDFs, images and so on): `content_base64` and `filename`
 
 A single request can be up to 16 MB, which is about an 11 MB file as Base64. Copying an attachment from an existing email is not affected by this. The total size of a draft's attachments is limited by `MAX_ATTACHMENT_MB` (25 MB by default).
+
+## Wait for an incoming message
+
+Use `wait_for_email` with read access to the **receiving** account. Capture `after` just before the action that triggers the email. It is an inclusive lower bound on the message date, in ISO 8601 with a time zone.
+
+```json
+{
+  "account_id": 2,
+  "after": "2026-01-01T10:00:00+08:00",
+  "from": "orders@example.com",
+  "subject_contains": "Order #127",
+  "timeout_seconds": 20
+}
+```
+
+- All provided filters must match. `from` matches the full address and `subject_contains` matches literal text, both ignoring case. For a test between connected mailboxes, pass `sentMessageId` from a sent draft's `get_draft` result as `rfc_message_id` to match the exact Message-ID header. Some providers rewrite this header.
+- The tool checks the synced inbox first, then listens for sync events and checks once more at timeout. It never starts a sync or marks mail as read. The wait defaults to 20 seconds and allows 0–30 seconds. Use 0 for a single check.
+- On a match, pass the newest matching `message_id` to `get_email`. On timeout, `matched` is false and `message_id` is null. Both results include `waited_ms` and `last_sync_at` (null before the first successful sync). A timeout only means the message hasn't been observed. Retry with the original `after` to cover the gap between calls.
 
 ## When the AI budget runs out
 
