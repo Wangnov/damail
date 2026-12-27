@@ -1,5 +1,5 @@
 {
-  "id": "e0734989-9691-4da2-acdd-7ff269322a99",
+  "id": "dc70371a-b92b-43f2-a0e0-0256fa0526b2",
   "prevId": "8cc90a66-33bf-41e7-9855-eb8b83940ca4",
   "version": "7",
   "dialect": "postgresql",
@@ -1997,61 +1997,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.message_grams": {
-      "name": "message_grams",
-      "schema": "",
-      "columns": {
-        "message_id": {
-          "name": "message_id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "grams": {
-          "name": "grams",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "message_grams_grams": {
-          "name": "message_grams_grams",
-          "columns": [
-            {
-              "expression": "grams",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "message_grams_message_id_messages_id_fk": {
-          "name": "message_grams_message_id_messages_id_fk",
-          "tableFrom": "message_grams",
-          "tableTo": "messages",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.message_insights": {
       "name": "message_insights",
       "schema": "",
@@ -3592,6 +3537,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "draft_id": {
+          "name": "draft_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "message_id": {
           "name": "message_id",
           "type": "bigint",
@@ -3641,6 +3592,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "unsubscriptions_draft_id_drafts_id_fk": {
+          "name": "unsubscriptions_draft_id_drafts_id_fk",
+          "tableFrom": "unsubscriptions",
+          "tableTo": "drafts",
+          "columnsFrom": [
+            "draft_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "unsubscriptions_message_id_messages_id_fk": {
