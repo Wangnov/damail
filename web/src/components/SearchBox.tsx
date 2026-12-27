@@ -511,6 +511,7 @@ export function SearchBox({ q, aiMode, narrow, placeholder, onSearch }: Props) {
         onBlur={() => {
           setOpen(false);
           setActive(-1);
+          if (!input.trim()) setAiArmed(false);
         }}
         onKeyDown={onKeyDown}
         suffix={
@@ -522,6 +523,8 @@ export function SearchBox({ q, aiMode, narrow, placeholder, onSearch }: Props) {
                 className={`mail-search-ai${aiInput ? ' on' : ''}`}
                 icon={<BulbOutlined />}
                 aria-pressed={aiInput}
+                // 不让输入框失去焦点，否则再点一次关不掉
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (aiMode || input.trim()) return onSearch(aiMode ? q : input, !aiMode);
                   setAiArmed(!aiArmed);
