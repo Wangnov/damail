@@ -523,3 +523,87 @@ describe('OpenAI Responses API non-streaming helpers', () => {
     assert.equal(calls[3]!.url, `${BASE_URL}/models`);
   });
 });
+
+describe('后台调用的思考强度', () => {
+  const Schema = z.object({ ok: z.boolean() });
+  const base = { enabled: true, channelId: 'resp', channelName: 'x', baseUrl: BASE_URL, apiKey: 'k', headers: {}, analysisEnabled: true, accountIds: null, price: null, concurrency: null };
+  const chatReply = () => Response.json({ id: 'c', object: 'chat.completion', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '{"ok":true}' } }] });
+  const responsesReply = () =>
+    Response.json({ id: 'r', object: 'response', status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '{"ok":true}', annotations: [] }] }] });
+  const badRequest = (message: string, status = 400) => Response.json({ error: { message } }, { status });
+  const call = (provider: 'openai' | 'openai-responses', model: string, effort?: 'low') =>
+    aiMod.generateJson('s', 'u', Schema, { purpose: 'search', shape: '{}', effort, config: { ...base, provider, model, effort: 'high' } });
+  const effortOf = (b: Record<string, unknown>) => b.reasoning_effort ?? (b.reasoning as { effort?: string } | undefined)?.effort;
+  const capture = (reply: (body: Record<string, unknown>) => Response) => {
+    const sent: unknown[] = [];
+    stubFetch((_url, init) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      sent.push(effortOf(body));
+      return reply(body);
+    });
+    return sent;
+  };
+
+  for (const provider of ['openai', 'openai-responses'] as const) {
+    const ok = provider === 'openai' ? chatReply : responsesReply;
+
+    test(`${provider}：发送本次指定的强度，没指定时用设置里的`, async () => {
+      const sent = capture(ok);
+      await call(provider, 'thinker', 'low');
+      await call(provider, 'thinker');
+      assert.deepEqual(sent, ['low', 'high']);
+    });
+
+    test(`${provider}：接口不认这个参数时去掉重发，之后同一模型不再带`, async () => {
+      const sent = capture((b) => (effortOf(b) ? badRequest('Unsupported parameter') : ok()));
+      await call(provider, 'plain', 'low');
+      await call(provider, 'plain', 'low');
+      assert.deepEqual(sent, ['low', undefined, undefined]);
+    });
+
+    test(`${provider}：某一档被拒绝后，换一档照常发送`, async () => {
+      const sent = capture((b) => (effortOf(b) === 'high' ? badRequest('Unsupported value') : ok()));
+      await call(provider, 'picky');
+      await call(provider, 'picky', 'low');
+      await call(provider, 'picky');
+      assert.deepEqual(sent, ['high', undefined, 'low', undefined]);
+    });
+
+    test(`${provider}：其他原因的 400 照常报错，不记成不支持；401 不重发`, async () => {
+      const sent = capture(() => badRequest('context too long'));
+      await assert.rejects(call(provider, 'other', 'low'), /context too long/);
+      await assert.rejects(call(provider, 'other', 'low'), /context too long/);
+      assert.deepEqual(sent, ['low', undefined, 'low', undefined]);
+      const denied = capture(() => badRequest('bad key', 401));
+      await assert.rejects(call(provider, 'other', 'low'), /bad key/);
+      assert.deepEqual(denied, ['low']);
+    });
+  }
+
+  test('按设置发送：OpenAI 没设置时不发送，也不受 Anthropic 那一项影响；只对默认渠道生效', async () => {
+    const saved = await aiMod.getAiSettings();
+    const { channels, ...rest } = saved;
+    const list = channels.map(({ apiKey: _k, headers: _h, ...ch }) => ch);
+    const save = (patch: Partial<typeof rest>) => aiMod.saveAiSettings({ ...rest, channels: [...list, { ...list[0]!, id: 'other', name: '另一个' }], ...patch });
+    // 走真实设置：分别是邮件分析用的默认强度、任务自己指定 low、翻译单独选的渠道
+    const run = async () => {
+      const sent = capture(responsesReply);
+      const json = (o: { effort?: 'low'; config?: Awaited<ReturnType<typeof aiMod.getAiConfig>> }) => aiMod.generateJson('s', 'u', Schema, { purpose: 'search', shape: '{}', ...o });
+      await json({});
+      await json({ effort: 'low' });
+      await json({ effort: 'low', config: await aiMod.getTranslateAiConfig() });
+      return sent;
+    };
+    try {
+      // 升级前保存的设置里没有 openaiEffort，effort 是用 Anthropic 时留下的
+      await save({ effort: 'high', openaiEffort: undefined });
+      assert.deepEqual(await run(), [undefined, undefined, undefined]);
+      await save({ effort: 'high', openaiEffort: 'medium' });
+      assert.deepEqual(await run(), ['medium', 'low', 'low']);
+      await save({ openaiEffort: 'medium', translateChannelId: 'other', translateModel: 'm' });
+      assert.deepEqual(await run(), ['medium', 'low', undefined]);
+    } finally {
+      await aiMod.saveAiSettings({ ...rest, channels: list });
+    }
+  });
+});

@@ -121,6 +121,8 @@ const aiInput = z.object({
   channelId: z.string(),
   model: z.string().trim().max(200),
   effort: z.enum(EFFORTS),
+  // 默认渠道是 OpenAI 时用，不填表示不发送
+  openaiEffort: z.enum(EFFORTS).nullish(),
   assistantChannelId: z.string().nullish(),
   assistantModel: z.string().trim().max(200).nullish(),
   assistantEffort: z.enum(EFFORTS).nullish(),
@@ -233,7 +235,7 @@ export const automationAdminRoutes = new Hono<AppEnv>()
           channelName: ch.name,
           enabled: true,
           model: body.model,
-          effort: body.effort ?? 'low',
+          effort: body.effort ?? (ch.provider === 'anthropic' ? 'low' : null),
           analysisEnabled: true,
           accountIds: null,
           price: channelPrice(ch, body.model),
