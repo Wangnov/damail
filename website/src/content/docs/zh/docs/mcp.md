@@ -34,11 +34,20 @@ Claude Desktop、Cursor 等使用 JSON 配置：
 
 ChatGPT 等不方便填 Key 的客户端用 OAuth 登录授权，见 [ChatGPT 与 OAuth](/zh/docs/oauth/)。
 
+## 检查运行中的服务
+
+升级或调整权限后可调用只读工具 `get_capabilities`，不需要参数。结果同时提供 JSON 文本和 `structuredContent`。
+
+- `version` 和 `commit` 与网页使用同一份构建信息。直接运行源码或构建时缺少版本信息会返回 `dev` 和 `null`。`uptimeSeconds` 是当前进程运行的秒数。
+- `authKind`、`scopes` 和 `authorizedTools` 反映当前凭证及其实际授权。OAuth 的 `tools/list` 还会列出需要追加授权的工具。已授权的操作仍受配置和限额约束。
+- `sync.enabled` 是服务器同步总开关。`sync.accounts` 只列出授权范围内的邮箱 ID、启用状态、同步状态和上次同步时间。`features.aiEnabled` 和 `features.semanticSearchConfigured` 只反映配置，查询不会调用模型或触发邮箱同步。
+- `limits` 包含搜索、附件和发送限制。`sendLimitPerHour` 是 OAuth 每小时直接发送上限，其他凭证返回 `null`。此值不随已发送数量递减。
+
 ## 权限
 
 | 权限 | 能做什么 | 对应的工具 |
 |---|---|---|
-| `read`（总是包含） | 读取邮件、会话、附件、草稿、统计、报告、通讯录 | `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
+| `read`（总是包含） | 读取邮件、会话、附件、草稿、统计、报告、通讯录 | `get_capabilities` `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
 | `organize` | 标记已读 / 星标、标记无需回复、归档、删除到已删除、移动、跟进提醒 | `mark_emails` `move_emails` `set_needs_reply` `set_follow_up` `clear_follow_up` |
 | `draft` | 写草稿、回复、转发，提交审批，撤销 | `create_draft` `update_draft` `delete_draft` `add_attachment` `remove_attachment` `request_send` `cancel_send` |
 | `send` | 不经审批直接发送（仍有撤销窗口）、退订 | `send_draft` `unsubscribe` |
