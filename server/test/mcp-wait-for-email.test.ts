@@ -48,12 +48,22 @@ test('sender and Message-ID are exact, subject is literal, and older or non-inbo
   for (const filter of [
     { subject_contains: 'sent-only' }, { subject_contains: 'home-mail' }, { from: 'ender@example.com' },
     { subject_contains: 'work%mail' }, { subject_contains: 'work_mail' }, { rfc_message_id: '<different@local.test>' },
-    { after: new Date(messages.work.date.getTime() + 1).toISOString() },
+    { after: new Date(messages.work.date.getTime() + 1000).toISOString() },
   ]) {
     const r = result(await call(filter));
     assert.equal(r.matched, false, JSON.stringify(filter));
     assert.equal(r.message_id, null);
   }
+});
+
+test('after is compared to the second, because Date headers carry no fraction', async () => {
+  const { accountId, folderId } = env.messages.work;
+  const [m] = await env.db.insert(env.schema.messages).values({
+    accountId, folderId, uid: 3, threadId: 'same-second', subject: 'same-second', date: new Date('2026-03-01T10:00:00Z'),
+  }).returning();
+  const filter = { subject_contains: 'same-second' };
+  assert.equal(result(await call({ ...filter, after: '2026-03-01T10:00:00.900Z' })).message_id, m.id);
+  assert.equal(result(await call({ ...filter, after: '2026-03-01T10:00:01Z' })).matched, false);
 });
 
 test('an unmarked INBOX is an IMAP inbox but not a Graph inbox', async () => {
@@ -113,8 +123,8 @@ test('get_draft exposes the RFC Message-ID on sent mail for a precise inbox chec
   await env.db.update(drafts).set({ status: 'sent', sentMessageId }).where(eq(drafts.id, id));
   const reply = await callTool(env, env.apiKey.value, 'get_draft', { id });
   const draft = JSON.parse(reply.json.result!.content![0].text);
-  assert.equal(draft.sentMessageId, sentMessageId);
-  assert.equal(result(await call({ rfc_message_id: draft.sentMessageId })).message_id, env.messages.work.id);
+  assert.equal(draft.rfcMessageId, sentMessageId);
+  assert.equal(result(await call({ rfc_message_id: draft.rfcMessageId })).message_id, env.messages.work.id);
 });
 
 test('aborting a wait releases its subscription and per-caller slot', async () => {

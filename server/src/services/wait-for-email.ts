@@ -21,6 +21,8 @@ const unavailable = () => new ActionError(L('账户不存在或无权访问', 'A
 
 // 从本地收件箱取最新的匹配项。与同步通知的 isInbox 一致，Graph 的自建 Inbox 不算。
 function checkInbox(opts: WaitOptions) {
+  // Date 头只精确到秒，下限也取整到秒，否则会漏掉同一秒内发出的邮件
+  const after = new Date(Math.floor(Date.parse(opts.after) / 1000) * 1000);
   return runSearch(true, async (conn) => {
     const match = conn
       .select({ id: messages.id })
@@ -31,7 +33,7 @@ function checkInbox(opts: WaitOptions) {
           eq(messages.accountId, opts.account_id),
           eq(folders.accountId, opts.account_id),
           sql`(${folders.specialUse} = '\\Inbox' OR (${accounts.protocol} = 'imap' AND ${folders.specialUse} IS NULL AND upper(${folders.path}) = 'INBOX'))`,
-          gte(messages.date, new Date(opts.after)),
+          gte(messages.date, after),
           opts.from ? sql`lower(${messages.fromAddress}) = lower(${opts.from})` : undefined,
           opts.subject_contains ? ilike(messages.subject, `%${escapeLike(opts.subject_contains)}%`) : undefined,
           opts.rfc_message_id ? eq(messages.messageId, opts.rfc_message_id) : undefined,

@@ -47,12 +47,11 @@ Call `get_capabilities` without arguments after an upgrade or a permission chang
 
 | Permission | Allows | Tools |
 |---|---|---|
-| `read` (always included) | Read mail, threads, attachments, drafts, stats, reports and contacts | `get_capabilities` `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
+| `read` (always included) | Read mail, threads, attachments, drafts, stats, reports and contacts | `get_capabilities` `list_accounts` `list_folders` `search_emails` `semantic_search` `get_email` `get_thread` `get_attachment` `wait_for_email` `get_stats` `list_waiting` `list_subscriptions` `list_contacts` `translate_email` `get_report` `list_reports` `list_drafts` `get_draft` |
 | `organize` | Mark read / starred, dismiss needs-reply, archive, trash, move, follow-up reminders | `mark_emails` `move_emails` `set_needs_reply` `set_follow_up` `clear_follow_up` |
 | `draft` | Write drafts, reply, forward, submit for approval, cancel | `create_draft` `update_draft` `delete_draft` `add_attachment` `remove_attachment` `request_send` `cancel_send` |
 | `send` | Send without approval (still with an undo window), unsubscribe | `send_draft` `unsubscribe` |
 | `automation` | View, dry-run, create, update and delete inbox rules; manage the ignore list; list notification channels (without secrets) | `list_rules` `test_rule` `create_rule` `update_rule` `delete_rule` `list_channels` `list_ignored_senders` `ignore_sender` `unignore_sender` |
-| `read` | Wait for a message in one inbox | `wait_for_email` |
 
 - For API keys, tools outside a key's permissions are **not registered** at all; over [OAuth](/docs/oauth/), all OAuth-scoped tools are listed for step-up authorization. Every call is checked again on the server
 - A key limited to some mailboxes only sees their mail, and can only manage rules that apply to those mailboxes
@@ -71,7 +70,7 @@ A single request can be up to 16 MB, which is about an 11 MB file as Base64. Cop
 
 ## Wait for an incoming message
 
-Use `wait_for_email` with read access to the **receiving** account. Capture `after` just before the action that triggers the email. It is an inclusive lower bound on the message date, in ISO 8601 with a time zone.
+Use `wait_for_email` with read access to the **receiving** account. Capture `after` just before the action that triggers the email. It is an inclusive lower bound on the message date, in ISO 8601 with a time zone. Fractions of a second are ignored because email dates have none.
 
 ```json
 {
@@ -83,7 +82,7 @@ Use `wait_for_email` with read access to the **receiving** account. Capture `aft
 }
 ```
 
-- All provided filters must match. `from` matches the full address and `subject_contains` matches literal text, both ignoring case. For a test between connected mailboxes, pass `sentMessageId` from a sent draft's `get_draft` result as `rfc_message_id` to match the exact Message-ID header. Some providers rewrite this header.
+- All provided filters must match. `from` matches the full address and `subject_contains` matches literal text, both ignoring case. For a test between connected mailboxes, pass `rfcMessageId` from a sent draft's `get_draft` result as `rfc_message_id` to match the exact Message-ID header. Some providers rewrite this header.
 - The tool checks the synced inbox first, then listens for sync events and checks once more at timeout. It never starts a sync or marks mail as read. The wait defaults to 20 seconds and allows 0–30 seconds. Use 0 for a single check.
 - On a match, pass the newest matching `message_id` to `get_email`. On timeout, `matched` is false and `message_id` is null. Both results include `waited_ms` and `last_sync_at` (null before the first successful sync). A timeout only means the message hasn't been observed. Retry with the original `after` to cover the gap between calls.
 

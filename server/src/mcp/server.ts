@@ -143,7 +143,8 @@ function draftForAgent(d: Draft, withText = false) {
     error: d.error,
     sendAt: d.sendAt,
     sentAt: d.sentAt,
-    ...(d.sentMessageId ? { sentMessageId: d.sentMessageId } : {}),
+    // 不叫 sentMessageId：list_waiting 的同名字段是邮件的数字 ID
+    ...(d.sentMessageId ? { rfcMessageId: d.sentMessageId } : {}),
     ...(withText ? { finalText: composeText(d) } : {}),
   };
 }
@@ -543,10 +544,10 @@ export function createMcpServer(auth: AuthContext, requestSignal?: AbortSignal) 
       ),
       inputSchema: {
         account_id: z.number().int().positive().max(2147483647).describe(L('接收邮件的账户 ID', 'Receiving account ID')),
-        after: z.iso.datetime({ offset: true }).describe(L('邮件日期下限（含），带时区的 ISO 8601 时间', 'Inclusive lower bound on the message date, ISO 8601 with time zone')),
+        after: z.iso.datetime({ offset: true }).describe(L('邮件日期下限（含，精确到秒），带时区的 ISO 8601 时间', 'Inclusive lower bound on the message date, to the second, ISO 8601 with time zone')),
         from: z.string().trim().min(1).max(320).optional().describe(L('完整发件地址，不区分大小写', 'Exact sender address, case insensitive')),
         subject_contains: z.string().trim().min(1).max(500).optional().describe(L('主题包含的文字，不区分大小写', 'Case-insensitive literal substring of the subject')),
-        rfc_message_id: z.string().trim().min(1).max(1000).optional().describe(L('完整 Message-ID 头，可用 get_draft 的 sentMessageId', 'Exact Message-ID header, e.g. sentMessageId from get_draft')),
+        rfc_message_id: z.string().trim().min(1).max(1000).optional().describe(L('完整 Message-ID 头，可用 get_draft 的 rfcMessageId', 'Exact Message-ID header, e.g. rfcMessageId from get_draft')),
         timeout_seconds: z.number().int().min(0).max(30).optional().describe(L('默认等待 20 秒，0 只查一次', 'Wait up to 20 seconds by default, 0 for a single check')),
       },
       outputSchema: {
