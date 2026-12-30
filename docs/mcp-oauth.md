@@ -175,7 +175,16 @@ reverse_proxy http://127.0.0.1:8787 {
 }
 ```
 
-Nginx 若未配置 `upstream { keepalive ...; }` 则默认不会复用上游长连接；若显式启用了上游 keepalive，请在 `upstream` 块内将 `keepalive_timeout` 设为 `4s` 以下（例如 `2s`）。
+Nginx 是否复用上游长连接取决于版本：1.29.7 之前默认不复用，只有配置了 `upstream { keepalive ...; }` 才会；从 1.29.7 起 `upstream` 默认启用 keepalive，空闲超时默认 60 秒，比 Node 的 5 秒长。只要启用了（包括新版默认启用），就在 `upstream` 块内把 `keepalive_timeout` 设为 `4s` 以下：
+
+```nginx
+upstream damail {
+	server 127.0.0.1:8787;
+	keepalive_timeout 2s; # 须低于 Node 默认 5 秒
+}
+```
+
+再把 `location` 里的 `proxy_pass` 改为 `http://damail`。
 
 ### 6.4 在 ChatGPT 中添加
 
@@ -197,7 +206,7 @@ Nginx 若未配置 `upstream { keepalive ...; }` 则默认不会复用上游长�
 | `mail:organize` | 标记已读 / 星标、无需回复、归档、移到已删除或其他文件夹、设置跟进提醒（不会永久删除） |
 | `mail:draft` | 创建、修改、删除草稿，添加 / 移除附件，提交网页审批（不能直接发信） |
 | `mail:send` | 不经网页审批，直接发送本次授权创建的草稿（保留撤销窗口与每小时上限） |
-| `offline_access` | 签发 refresh token（30 天，每次刷新轮换），避免频繁重新授权 |
+| `offline_access` | 声明需要长期访问。DaMail 会给所有支持 refresh token 的客户端签发（默认 30 天，每次刷新轮换），不取决于是否请求这个 scope |
 
 关闭「开启 OIDC」后，可按最小权限原则在「默认请求的权限范围」里选择其一（同意页仍可逐项取消勾选并限定邮箱范围）：
 
